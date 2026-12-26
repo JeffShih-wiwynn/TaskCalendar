@@ -84,9 +84,9 @@ Future cleanup targets:
 - Local development without Docker should continue to work.
 - Ubuntu deployment is a target environment.
 - Environment-specific values such as the database URL, frontend origins, JWT secret, and Google OAuth credentials are configurable through environment variables.
-- In production Quadlet deployment, only the web container is exposed on the host; backend, worker, and PostgreSQL stay internal.
-- The backend process also starts the in-process notification worker thread when it runs normally.
-- The Google Calendar mirror worker is a separate process; the backend notification worker handles Discord reminders and daily todo digest scanning/delivery.
+- In `docker-compose.yml`, the web static assets, FastAPI backend, notification worker thread, and Google Calendar sync worker thread run in one `calendar-app` container alongside a separate `calendar-postgres` container.
+- The backend process starts the in-process notification worker thread (and, when `ENABLE_GOOGLE_SYNC_WORKER=true`, the Google Calendar sync worker thread) during lifespan startup.
+- Legacy split Dockerfiles (`frontend/Dockerfile`, `backend/Dockerfile`) and `python -m app.google_calendar.worker` remain available for split deployments such as the existing host Quadlet stack.
 
 ## Backup And Restore
 

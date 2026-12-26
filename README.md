@@ -54,7 +54,11 @@ Build and start the app:
 docker compose up -d --build
 ```
 
-Open the configured address, such as `http://<server-ip>:8088`. On the same computer, use <http://localhost:8088>. The first account created becomes the administrator. PostgreSQL data is kept in a persistent Docker volume when the app is stopped or updated.
+Open the configured address, such as `http://<server-ip>:8088`. On the same computer, use <http://localhost:8088>. The first account created becomes the administrator.
+
+Docker Compose runs two containers:
+- `calendar-app` — serves the built web app, FastAPI backend, notification worker thread, and Google Calendar sync worker thread (port `8088`).
+- `calendar-postgres` — PostgreSQL 16 with data stored in a persistent Docker volume when the app is stopped or updated.
 
 To stop the services while keeping data:
 

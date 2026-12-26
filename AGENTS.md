@@ -81,7 +81,7 @@ Open `http://100.64.0.1:5173` from the testing device. The frontend API URL must
 Local development uses Compose project `calendar-dev`, container `calendar-dev-postgres`, database `calendar`, and host port `127.0.0.1:5432`. On this Ubuntu host, production containers are managed by rootless Podman Quadlet units in `/home/jeff/Self-host/quadlets`; Compose remains for local development, disposable environments, and image builds.
 `./scripts/dev.sh reset-db` drops and recreates only the local dev `calendar` database, then runs migrations from the local backend checkout. `./scripts/dev.sh destroy-db` requires typing `DESTROY` and removes the local dev PostgreSQL volume.
 
-Google Calendar mirror sync is one-way and uses a dedicated Google secondary calendar, a durable outbox, and the `python -m app.google_calendar.worker` worker process.
+Google Calendar mirror sync is one-way and uses a dedicated Google secondary calendar and a durable outbox. In the unified `docker-compose.yml` deployment (`calendar-app` + `calendar-postgres`), FastAPI serves the built frontend static files and starts both the notification worker thread and the Google Calendar sync worker thread (`ENABLE_GOOGLE_SYNC_WORKER=true`, `FRONTEND_DIST_DIR=/app/frontend/dist`). Split deployments can disable the in-process Google sync worker and run `python -m app.google_calendar.worker` as a separate process.
 Discord reminders and daily todo digests run in the backend's in-process notification worker thread.
 
 Google mirror environment variables live in `backend/.env.example`:
@@ -175,6 +175,8 @@ bash ./scripts/sanity.sh
 - Do not implement non-MVP features without explicit approval.
 - Update docs when behavior, setup, commands, or architecture changes.
 - Keep `README.md` and `AGENTS.md` aligned with the actual `scripts/dev.sh` workflow when that script changes.
+- Follow Conventional Commits format matching recent history: `<type>: <lowercase imperative summary>` or `<type>(<scope>): <lowercase imperative summary>` (for example, `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`, `test:`).
+- After completing implementation and passing tests, commit and push the changes to the current branch.
 - When the user says `Done with this commit`, update all relevant markdown docs to match the finished behavior and write the git commit before closing the task.
 
 ## Non-MVP By Default

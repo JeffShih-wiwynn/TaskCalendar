@@ -8,7 +8,7 @@ import uuid
 from dataclasses import dataclass
 import json
 from datetime import UTC, datetime, timedelta
-from threading import Event
+from threading import Event, Thread
 
 from sqlalchemy.orm import Session
 
@@ -60,19 +60,44 @@ def run_worker(
     logger.info("Google Calendar sync worker started", extra={"worker_id": worker_id})
 
     while not stop_event.is_set():
-        now = time.monotonic()
-        if now - last_periodic_enqueue >= PERIODIC_RECONCILE_INTERVAL_SECONDS:
-            with SessionLocal() as db:
-                count = enqueue_periodic_reconciliations(db)
-                if count:
-                    logger.info("Enqueued periodic Google reconciliation jobs")
-            last_periodic_enqueue = now
+        try:
+            now = time.monotonic()
+            if now - last_periodic_enqueue >= PERIODIC_RECONCILE_INTERVAL_SECONDS:
+                with SessionLocal() as db:
+                    count = enqueue_periodic_reconciliations(db)
+                    if count:
+                        logger.info("Enqueued periodic Google reconciliation jobs")
+                last_periodic_enqueue = now
 
-        processed_count = process_available_jobs(worker_id=worker_id)
-        if processed_count == 0:
+            processed_count = process_available_jobs(worker_id=worker_id)
+            if processed_count == 0:
+                stop_event.wait(poll_interval_seconds)
+        except Exception:
+            logger.exception("Google Calendar sync worker iteration failed")
             stop_event.wait(poll_interval_seconds)
 
     logger.info("Google Calendar sync worker stopped", extra={"worker_id": worker_id})
+
+
+def start_google_sync_worker(
+    *,
+    worker_id: str | None = None,
+    poll_interval_seconds: int = POLL_INTERVAL_SECONDS,
+) -> tuple[Event, Thread]:
+    stop_event = Event()
+    resolved_worker_id = worker_id or build_worker_id()
+    thread = Thread(
+        target=run_worker,
+        kwargs={
+            "worker_id": resolved_worker_id,
+            "poll_interval_seconds": poll_interval_seconds,
+            "stop_event": stop_event,
+        },
+        name="google-sync-worker",
+        daemon=True,
+    )
+    thread.start()
+    return stop_event, thread
 
 
 def process_next_job(
