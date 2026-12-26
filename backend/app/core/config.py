@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     frontend_dist_dir: str | None = None
     jwt_secret_key: str = "change-this-secret-in-production-at-least-32-bytes"
     jwt_algorithm: str = "HS256"
-    jwt_access_token_expire_minutes: int = 60 * 24
+    jwt_access_token_expire_minutes: int = 60 * 24 * 30
 
     @property
     def allowed_frontend_origins(self) -> list[str]:

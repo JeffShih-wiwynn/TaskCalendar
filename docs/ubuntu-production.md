@@ -61,7 +61,7 @@ GOOGLE_OAUTH_REDIRECT_URI=https://<server-host>/api/google-calendar/oauth/callba
 GOOGLE_TOKEN_ENCRYPTION_KEY=
 JWT_SECRET_KEY=replace-with-a-long-random-secret
 JWT_ALGORITHM=HS256
-JWT_ACCESS_TOKEN_EXPIRE_MINUTES=1440
+JWT_ACCESS_TOKEN_EXPIRE_MINUTES=43200
 ```
 
 ## Initial Admin Account
