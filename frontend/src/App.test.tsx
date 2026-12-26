@@ -1541,8 +1541,10 @@ describe("App", () => {
                 secondary_timezone: "Europe/Amsterdam",
             }),
         );
-        expect(screen.getByRole("button", { name: "Sub time zone" })).toHaveTextContent(
-            "Amsterdam",
+        await waitFor(() =>
+            expect(screen.getByRole("button", { name: "Sub time zone" })).toHaveTextContent(
+                "Amsterdam",
+            ),
         );
 
         fireEvent.click(screen.getByRole("button", { name: "Sub time zone" }));
@@ -1557,8 +1559,10 @@ describe("App", () => {
                 secondary_timezone: null,
             }),
         );
-        expect(screen.getByRole("button", { name: "Sub time zone" })).toHaveTextContent(
-            "None",
+        await waitFor(() =>
+            expect(screen.getByRole("button", { name: "Sub time zone" })).toHaveTextContent(
+                "None",
+            ),
         );
     });
 
