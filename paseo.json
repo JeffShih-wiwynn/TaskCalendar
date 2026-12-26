@@ -1,0 +1,7 @@
+{
+  "scripts": {
+    "paseo-setup.sh": {
+      "command": "./scripts/paseo-setup.sh"
+    }
+  }
+}
