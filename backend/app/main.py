@@ -7,6 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from app.admin.router import router as admin_router
+from app.ai.router import router as ai_router
+from app.api_tokens.router import router as api_tokens_router
 from app.app_settings.router import router as app_settings_router
 from app.auth.router import router as auth_router
 from app.backup.router import router as backup_router
@@ -50,6 +52,8 @@ def create_app(
     )
 
     app.include_router(admin_router)
+    app.include_router(ai_router)
+    app.include_router(api_tokens_router)
     app.include_router(app_settings_router)
     app.include_router(auth_router)
     app.include_router(backup_router)

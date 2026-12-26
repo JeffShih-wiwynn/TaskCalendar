@@ -1,3 +1,4 @@
+from app.models.api_token import ApiToken
 from app.models.app_settings import AppSettings
 from app.models.daily_todo_notification import DailyTodoNotification
 from app.models.google_calendar import (
@@ -14,6 +15,7 @@ from app.models.registration import RegistrationSettings
 
 __all__ = [
     "RegistrationSettings",
+    "ApiToken",
     "AppSettings",
     "DailyTodoNotification",
     "GoogleCalendarConnection",

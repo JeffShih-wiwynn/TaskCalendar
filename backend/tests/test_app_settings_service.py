@@ -14,7 +14,7 @@ from app.app_settings import service
 from app.app_settings.router import get_app_settings as route_get_app_settings
 from app.app_settings.router import update_app_settings as route_update_app_settings
 from app.app_settings.schemas import AppSettingsTestRequest, AppSettingsUpdate
-from app.auth.dependencies import get_current_user, oauth2_scheme
+from app.auth.dependencies import get_current_session_user, oauth2_scheme
 from app.core.database import Base
 from app.main import create_app
 from app.models.user import User
@@ -194,7 +194,7 @@ def test_app_settings_routes_require_authentication() -> None:
     assert settings_routes
     for route in settings_routes:
         dependency_calls = {dependency.call for dependency in route.dependant.dependencies}
-        assert get_current_user in dependency_calls
+        assert get_current_session_user in dependency_calls
 
     async def run() -> None:
         request = Request({"type": "http", "headers": []})

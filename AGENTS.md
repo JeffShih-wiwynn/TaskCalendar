@@ -177,6 +177,7 @@ bash ./scripts/sanity.sh
 - Keep `README.md` and `AGENTS.md` aligned with the actual `scripts/dev.sh` workflow when that script changes.
 - Follow Conventional Commits format matching recent history: `<type>: <lowercase imperative summary>` or `<type>(<scope>): <lowercase imperative summary>` (for example, `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`, `test:`).
 - After completing implementation and passing tests, commit and push the changes to the current branch.
+- When fixing test failures for the latest commit, use `git commit --amend` to fold the fix into that commit before pushing.
 - When the user says `Done with this commit`, update all relevant markdown docs to match the finished behavior and write the git commit before closing the task.
 
 ## Non-MVP By Default

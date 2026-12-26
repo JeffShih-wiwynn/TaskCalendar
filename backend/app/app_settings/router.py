@@ -10,14 +10,14 @@ from app.app_settings.schemas import (
     AppSettingsTestResponse,
     AppSettingsUpdate,
 )
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_session_user
 from app.core.database import get_db
 from app.models.user import User
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
 DbSession = Annotated[Session, Depends(get_db)]
-CurrentUser = Annotated[User, Depends(get_current_user)]
+CurrentUser = Annotated[User, Depends(get_current_session_user)]
 
 
 @router.get("", response_model=AppSettingsRead)

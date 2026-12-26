@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import service
 from app.auth.registration import RegistrationStatus, get_registration_status
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_session_user
 from app.auth.schemas import (
     ActionResponse,
     AuthCredentials,
@@ -21,7 +21,7 @@ from app.models.user import User
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 DbSession = Annotated[Session, Depends(get_db)]
-CurrentUser = Annotated[User, Depends(get_current_user)]
+CurrentUser = Annotated[User, Depends(get_current_session_user)]
 
 
 @router.get("/registration-status", response_model=RegistrationStatus)

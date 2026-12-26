@@ -15,6 +15,10 @@ export const API_ROUTES = {
         users: "/admin/users",
         user: (userId: string) => `/admin/users/${userId}`,
     },
+    apiTokens: {
+        root: "/api/api-tokens",
+        item: (tokenId: string) => `/api/api-tokens/${tokenId}`,
+    },
     auth: {
         login: "/auth/login",
         register: "/auth/register",

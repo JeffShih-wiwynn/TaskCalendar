@@ -123,6 +123,7 @@ import {
     IconTrash,
 } from "./components/icons";
 import { AdminSettingsPanel } from "./components/AdminSettingsPanel";
+import { ApiTokensPanel } from "./components/ApiTokensPanel";
 import { AssetIcon } from "./components/assetIcons";
 
 type TaskState =
@@ -329,7 +330,8 @@ type SettingsView =
     | "admin"
     | "webhook"
     | "google-calendar"
-    | "backup";
+    | "backup"
+    | "api-tokens";
 type TaskFormAccordionSectionId = "schedule" | "organization" | "notes";
 type PreferenceSectionId = "week-start" | "working-hours";
 type TimezoneMenu = "main" | "secondary";
@@ -4336,6 +4338,13 @@ export function App() {
         setSettingsView("backup");
     };
 
+    const openApiTokensSettings = () => {
+        setSettingsNavigationDirection(1);
+        closeDetailPanel();
+        closeSettingsPanels();
+        setSettingsView("api-tokens");
+    };
+
     const openAccountSettings = () => {
         setSettingsNavigationDirection(1);
         closeDetailPanel();
@@ -4587,6 +4596,7 @@ export function App() {
     const isWebhookSettingsOpen = settingsView === "webhook";
     const isGoogleCalendarSettingsOpen = settingsView === "google-calendar";
     const isBackupSettingsOpen = settingsView === "backup";
+    const isApiTokensSettingsOpen = settingsView === "api-tokens";
     const isSettingsSubviewOpen = settingsView !== null;
     const isGoogleCalendarConnected = googleCalendarStatus?.connected === true;
     const canSyncGoogleCalendar =
@@ -4953,6 +4963,25 @@ export function App() {
                                                 ›
                                             </span>
                                         </button>
+                                        <button
+                                            type="button"
+                                            className="settings-navigation-row"
+                                            aria-label="API Tokens"
+                                            onClick={openApiTokensSettings}
+                                        >
+                                            <AssetIcon name="change-password" className="settings-navigation-icon" />
+                                            <span className="settings-navigation-row-copy">
+                                                <span className="settings-navigation-row-title">
+                                                    API Tokens
+                                                </span>
+                                            </span>
+                                            <span
+                                                className="settings-navigation-row-chevron"
+                                                aria-hidden="true"
+                                            >
+                                                ›
+                                            </span>
+                                        </button>
                                     </div>
                                     <div className="settings-list-section">
                                         <p className="settings-list-section-title">
@@ -5072,6 +5101,20 @@ export function App() {
                                         Back
                                     </button>
                                 </div>
+                            </motion.section>
+                        )}
+                        {!detailPanelMode && isApiTokensSettingsOpen && (
+                            <motion.section
+                                key="api-tokens-settings"
+                                className="filter-section api-tokens-settings-panel"
+                                onClick={(event) => event.stopPropagation()}
+                                variants={panelVariants}
+                                initial="hidden"
+                                animate="visible"
+                                exit="exit"
+                                transition={panelTransition}
+                            >
+                                <ApiTokensPanel onBack={openSettingsMenu} />
                             </motion.section>
                         )}
                         {!detailPanelMode && isChangePasswordSettingsOpen && (

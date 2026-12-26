@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_auth_context, get_current_user
 from app.auth.registration import RegistrationUpdate, update_registration, get_registration_status
 from app.auth.router import (
     change_password,
@@ -29,6 +29,10 @@ from app.task_lists import service as task_list_service
 from app.task_lists.schemas import TaskListCreate
 from app.tasks import service as task_service
 from app.tasks.schemas import ScheduledTaskCreate
+
+
+def _resolve_user(token: str, db_session: Session):
+    return get_current_user(get_auth_context(token, db_session))
 
 
 @pytest.fixture()
@@ -163,7 +167,7 @@ def test_current_user_dependency_returns_authenticated_user(db_session: Session)
     register(credentials, db_session)
     token = login(credentials, db_session).access_token
 
-    current_user = get_current_user(token, db_session)
+    current_user = _resolve_user(token, db_session)
 
     assert current_user.username == "alice"
 
@@ -172,7 +176,7 @@ def test_me_returns_authenticated_current_user(db_session: Session) -> None:
     credentials = AuthCredentials(username="alice", password="secret-password")
     register(credentials, db_session)
     token = login(credentials, db_session).access_token
-    current_user = get_current_user(token, db_session)
+    current_user = _resolve_user(token, db_session)
 
     response = read_current_user(current_user)
 
@@ -184,7 +188,7 @@ def test_update_current_user_timezone_persists_valid_timezone(
 ) -> None:
     credentials = AuthCredentials(username="alice", password="secret-password")
     register(credentials, db_session)
-    current_user = get_current_user(login(credentials, db_session).access_token, db_session)
+    current_user = _resolve_user(login(credentials, db_session).access_token, db_session)
 
     response = update_current_user_timezone(
         UpdateTimezoneRequest(timezone="Asia/Taipei"),
@@ -201,7 +205,7 @@ def test_update_secondary_timezone_without_changing_main_timezone(
 ) -> None:
     credentials = AuthCredentials(username="alice", password="secret-password")
     register(credentials, db_session)
-    current_user = get_current_user(login(credentials, db_session).access_token, db_session)
+    current_user = _resolve_user(login(credentials, db_session).access_token, db_session)
     current_user.timezone = "Europe/Amsterdam"
     db_session.add(
         GoogleCalendarConnection(
@@ -228,7 +232,7 @@ def test_update_secondary_timezone_can_disable_it(
 ) -> None:
     credentials = AuthCredentials(username="alice", password="secret-password")
     register(credentials, db_session)
-    current_user = get_current_user(login(credentials, db_session).access_token, db_session)
+    current_user = _resolve_user(login(credentials, db_session).access_token, db_session)
     current_user.secondary_timezone = "Asia/Taipei"
     db_session.commit()
 
@@ -247,7 +251,7 @@ def test_update_secondary_timezone_rejects_invalid_timezone(
 ) -> None:
     credentials = AuthCredentials(username="alice", password="secret-password")
     register(credentials, db_session)
-    current_user = get_current_user(login(credentials, db_session).access_token, db_session)
+    current_user = _resolve_user(login(credentials, db_session).access_token, db_session)
 
     with pytest.raises(HTTPException) as exc_info:
         update_current_user_timezone(
@@ -265,7 +269,7 @@ def test_update_current_user_timezone_queues_google_reconciliation(
 ) -> None:
     credentials = AuthCredentials(username="alice", password="secret-password")
     register(credentials, db_session)
-    current_user = get_current_user(login(credentials, db_session).access_token, db_session)
+    current_user = _resolve_user(login(credentials, db_session).access_token, db_session)
     db_session.add(
         GoogleCalendarConnection(
             user_id=current_user.id,
@@ -292,7 +296,7 @@ def test_update_current_user_timezone_rejects_invalid_timezone(
 ) -> None:
     credentials = AuthCredentials(username="alice", password="secret-password")
     register(credentials, db_session)
-    current_user = get_current_user(login(credentials, db_session).access_token, db_session)
+    current_user = _resolve_user(login(credentials, db_session).access_token, db_session)
 
     with pytest.raises(HTTPException) as exc_info:
         update_current_user_timezone(
@@ -309,7 +313,7 @@ def test_change_password_requires_current_password(db_session: Session) -> None:
     credentials = AuthCredentials(username="alice", password="secret-password")
     register(credentials, db_session)
     token = login(credentials, db_session).access_token
-    current_user = get_current_user(token, db_session)
+    current_user = _resolve_user(token, db_session)
 
     with pytest.raises(HTTPException) as exc_info:
         change_password(
@@ -331,7 +335,7 @@ def test_change_password_updates_hash_and_requires_confirmation_match(
 ) -> None:
     credentials = AuthCredentials(username="alice", password="secret-password")
     register(credentials, db_session)
-    current_user = get_current_user(login(credentials, db_session).access_token, db_session)
+    current_user = _resolve_user(login(credentials, db_session).access_token, db_session)
 
     with pytest.raises(HTTPException) as exc_info:
         change_password(
@@ -376,7 +380,7 @@ def test_delete_account_removes_owned_tasks_and_categories(
     credentials = AuthCredentials(username="alice", password="secret-password")
     register(credentials, db_session)
     token = login(credentials, db_session).access_token
-    current_user = get_current_user(token, db_session)
+    current_user = _resolve_user(token, db_session)
     task_list = task_list_service.create_task_list(
         db_session,
         TaskListCreate(name="Alice list", color="#2f80ed"),
@@ -406,7 +410,7 @@ def test_delete_account_removes_owned_tasks_and_categories(
 
     assert response.message == "Account deleted"
     with pytest.raises(HTTPException) as exc_info:
-        get_current_user(token, db_session)
+        _resolve_user(token, db_session)
 
     assert exc_info.value.status_code == 401
     assert db_session.query(User).filter_by(username="alice").count() == 0
@@ -417,7 +421,7 @@ def test_delete_account_removes_owned_tasks_and_categories(
 def test_delete_account_cannot_remove_last_admin(db_session: Session) -> None:
     credentials = AuthCredentials(username="admin", password="secret-password")
     register(credentials, db_session)
-    current_user = get_current_user(login(credentials, db_session).access_token, db_session)
+    current_user = _resolve_user(login(credentials, db_session).access_token, db_session)
 
     with pytest.raises(HTTPException) as exc_info:
         delete_account(

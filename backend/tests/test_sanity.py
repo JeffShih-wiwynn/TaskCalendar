@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 from starlette.requests import Request
 
-from app.auth.dependencies import get_current_user, oauth2_scheme
+from app.auth.dependencies import get_auth_context, get_current_user, oauth2_scheme
 from app.auth.router import login, register
 from app.auth.schemas import AuthCredentials
 from app.backup.router import export_backup
@@ -50,7 +50,7 @@ def test_auth_task_category_and_backup_sanity_flow(db_session: Session) -> None:
     assert registered.username == "sanity"
 
     token = login(credentials, db_session).access_token
-    current_user = get_current_user(token, db_session)
+    current_user = get_current_user(get_auth_context(token, db_session))
 
     assert list_tasks(db_session, current_user=current_user) == []
     assert list_task_lists(db_session, current_user=current_user) == []
@@ -63,7 +63,7 @@ def test_auth_task_category_and_backup_sanity_flow(db_session: Session) -> None:
 
 def test_user_scoped_dependencies_reject_invalid_auth(db_session: Session) -> None:
     with pytest.raises(HTTPException) as exc_info:
-        get_current_user("invalid-token", db_session)
+        get_current_user(get_auth_context("invalid-token", db_session))
 
     assert exc_info.value.status_code == 401
 

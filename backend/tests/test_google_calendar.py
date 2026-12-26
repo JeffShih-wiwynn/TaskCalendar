@@ -16,7 +16,7 @@ from starlette.requests import Request
 
 import app.models  # noqa: F401
 from app.backup import service as backup_service
-from app.auth.dependencies import get_current_user, oauth2_scheme
+from app.auth.dependencies import get_current_session_user, oauth2_scheme
 from app.core.config import settings
 from app.core.database import Base
 from app.google_calendar import service
@@ -506,7 +506,7 @@ def test_google_connect_route_requires_authentication() -> None:
         and route.path == "/api/google-calendar/connect"
     )
     dependency_calls = {dependency.call for dependency in route.dependant.dependencies}
-    assert get_current_user in dependency_calls
+    assert get_current_session_user in dependency_calls
 
     async def run() -> None:
         request = Request({"type": "http", "headers": []})
@@ -526,7 +526,7 @@ def test_google_sync_now_route_requires_authentication() -> None:
         and route.path == "/api/google-calendar/sync-now"
     )
     dependency_calls = {dependency.call for dependency in route.dependant.dependencies}
-    assert get_current_user in dependency_calls
+    assert get_current_session_user in dependency_calls
 
 
 def test_oauth_state_is_generated_stored_expiring_and_single_use(db_session: Session) -> None:
