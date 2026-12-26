@@ -6101,3 +6101,237 @@ input[type="checkbox"].task-checkbox:checked {
   display: block;
   width: 100%;
 }
+
+/* API Tokens settings subview */
+.api-tokens-panel {
+  gap: 14px;
+}
+
+.api-tokens-subtitle {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.api-tokens-card {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 14%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel-bg) 72%, transparent);
+}
+
+.api-tokens-field {
+  display: grid;
+  gap: 6px;
+}
+
+.api-tokens-field-label {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.api-token-scope-list {
+  display: grid;
+  gap: 6px;
+}
+
+.api-token-scope-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, var(--border) 14%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel-bg) 60%, transparent);
+  cursor: pointer;
+  transition:
+    border-color var(--micro-duration-fast) ease,
+    background-color var(--micro-duration-fast) ease;
+}
+
+.api-token-scope-option:hover {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+}
+
+.api-token-scope-option-selected {
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 36%, var(--panel-bg));
+}
+
+.task-form input.api-token-scope-checkbox {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  margin: 2px 0 0;
+  padding: 0;
+  border-radius: 4px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.api-token-scope-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.api-token-scope-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.api-token-scope-label {
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.api-token-scope-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 12%, transparent);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.api-token-scope-desc {
+  color: var(--muted);
+  font-size: 0.77rem;
+  line-height: 1.35;
+}
+
+.api-token-secret-card {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 44%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--panel-bg));
+}
+
+.api-token-secret-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.api-token-secret-title {
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.api-token-secret-note {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.api-token-secret-value {
+  display: block;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--border) 18%, transparent);
+  border-radius: 7px;
+  background: var(--panel-bg);
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  word-break: break-all;
+  user-select: all;
+}
+
+.api-token-copy-button {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+
+.api-tokens-existing-section {
+  gap: 8px;
+}
+
+.api-tokens-empty {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed color-mix(in srgb, var(--border) 22%, transparent);
+  border-radius: 8px;
+  font-size: 0.84rem;
+}
+
+.api-token-row {
+  padding: 10px 12px;
+}
+
+.api-token-row-summary {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.api-token-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.api-token-status {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.api-token-status-active {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+
+.api-token-status-expired {
+  background: color-mix(in srgb, #d97706 18%, transparent);
+  color: #d97706;
+}
+
+.api-token-status-revoked {
+  background: color-mix(in srgb, var(--border) 14%, transparent);
+  color: var(--muted);
+}
+
+.api-token-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.api-token-prefix {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--border) 10%, transparent);
+  color: var(--text);
+  font-size: 0.74rem;
+}
+
+.api-token-row-scopes {
+  color: var(--muted);
+}

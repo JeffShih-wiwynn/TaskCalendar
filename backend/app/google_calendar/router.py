@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_session_user
 from app.core.config import settings
 from app.core.database import get_db
 from app.google_calendar import service
@@ -19,7 +19,7 @@ from app.models.user import User
 router = APIRouter(prefix="/api/google-calendar", tags=["google-calendar"])
 
 DbSession = Annotated[Session, Depends(get_db)]
-CurrentUser = Annotated[User, Depends(get_current_user)]
+CurrentUser = Annotated[User, Depends(get_current_session_user)]
 
 
 @router.get("/status", response_model=GoogleCalendarStatusResponse)
