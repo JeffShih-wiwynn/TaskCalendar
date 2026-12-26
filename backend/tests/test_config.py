@@ -68,3 +68,4 @@ def test_settings_loads_public_google_oauth_redirect_and_origin(
         settings.google_oauth_redirect_uri
         == "https://taskcalendar.masatoserver.com/api/google-calendar/oauth/callback"
     )
+    assert settings.jwt_access_token_expire_minutes == 60 * 24 * 30
