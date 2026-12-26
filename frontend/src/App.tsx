@@ -5106,7 +5106,7 @@ export function App() {
                         {!detailPanelMode && isApiTokensSettingsOpen && (
                             <motion.section
                                 key="api-tokens-settings"
-                                className="filter-section"
+                                className="filter-section api-tokens-settings-panel"
                                 onClick={(event) => event.stopPropagation()}
                                 variants={panelVariants}
                                 initial="hidden"

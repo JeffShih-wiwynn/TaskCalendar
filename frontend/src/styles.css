@@ -6103,6 +6103,18 @@ input[type="checkbox"].task-checkbox:checked {
 }
 
 /* API Tokens settings subview */
+.api-tokens-settings-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  scrollbar-width: thin;
+  scrollbar-color: rgba(110, 127, 144, 0.38) transparent;
+}
+
 .api-tokens-panel {
   gap: 14px;
 }
@@ -6139,7 +6151,7 @@ input[type="checkbox"].task-checkbox:checked {
   gap: 6px;
 }
 
-.api-token-scope-option {
+.task-form label.api-token-scope-option {
   display: flex;
   align-items: flex-start;
   gap: 10px;
