@@ -8,6 +8,11 @@ from app.models.google_calendar import (
     GoogleOAuthState,
     GoogleSyncOutbox,
 )
+from app.models.mcp_oauth import (
+    McpOAuthAuthorizationCode,
+    McpOAuthClient,
+    McpOAuthToken,
+)
 from app.models.scheduled_task import ScheduledTask
 from app.models.task_list import TaskList
 from app.models.user import User
@@ -23,6 +28,9 @@ __all__ = [
     "GoogleEventMirror",
     "GoogleOAuthState",
     "GoogleSyncOutbox",
+    "McpOAuthAuthorizationCode",
+    "McpOAuthClient",
+    "McpOAuthToken",
     "ScheduledTask",
     "TaskList",
     "User",

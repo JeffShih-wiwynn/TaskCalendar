@@ -5,8 +5,8 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
-RESERVED_PREFIXES = ("api/", "auth/", "admin/", "backup/")
-RESERVED_EXACT_PATHS = {"api", "auth", "admin", "backup", "health"}
+RESERVED_PREFIXES = ("api/", "auth/", "admin/", "backup/", "mcp/", "oauth/", ".well-known/")
+RESERVED_EXACT_PATHS = {"api", "auth", "admin", "backup", "health", "mcp", "oauth", ".well-known"}
 NO_CACHE_FILES = {"sw.js", "registerSW.js", "manifest.webmanifest"}
 IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable"
 NO_CACHE_CONTROL = "no-cache"

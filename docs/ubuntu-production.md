@@ -192,6 +192,22 @@ calendar.example.com {
         reverse_proxy 127.0.0.1:8000
     }
 
+    handle /mcp {
+        reverse_proxy 127.0.0.1:8000
+    }
+
+    handle /mcp/* {
+        reverse_proxy 127.0.0.1:8000
+    }
+
+    handle /oauth/* {
+        reverse_proxy 127.0.0.1:8000
+    }
+
+    handle /.well-known/* {
+        reverse_proxy 127.0.0.1:8000
+    }
+
     handle {
         root * /var/www/calendar
         try_files {path} /index.html

@@ -80,6 +80,9 @@ FastAPI reserves these backend paths before falling back to the React app shell:
 - `/auth/*`
 - `/admin/*`
 - `/backup/*`
+- `/mcp` and `/mcp/*`
+- `/oauth/*`
+- `/.well-known/*`
 - `/health`
 
 All other paths serve the React app shell (`frontend/dist/index.html`). The PWA service worker denylist (and the legacy `frontend/Caddyfile` for split deployments) matches the same route families.

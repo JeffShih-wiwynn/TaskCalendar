@@ -17,6 +17,8 @@ from app.frontend_static import mount_frontend_static
 from app.google_calendar.router import router as google_calendar_router
 from app.google_calendar.worker import start_google_sync_worker
 from app.health.router import router as health_router
+from app.mcp.oauth_router import router as mcp_oauth_router
+from app.mcp.router import router as mcp_router
 from app.task_lists.router import router as task_lists_router
 from app.tasks.notifications import start_notification_worker
 from app.tasks.router import router as tasks_router
@@ -59,6 +61,9 @@ def create_app(
     app.include_router(backup_router)
     app.include_router(google_calendar_router)
     app.include_router(health_router)
+    if settings.mcp_enabled:
+        app.include_router(mcp_oauth_router)
+        app.include_router(mcp_router)
     app.include_router(task_lists_router)
     app.include_router(tasks_router)
 

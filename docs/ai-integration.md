@@ -73,3 +73,54 @@ TASKCALENDAR_API_TOKEN = "tc_YOUR_TOKEN"
   }
 }
 ```
+
+## 4. Connect Gemini Web via Remote Streamable HTTP `/mcp` + OAuth 2.1
+
+FastAPI exposes a stateless Streamable HTTP MCP endpoint at `/mcp` and a minimal OAuth 2.1 Authorization Server (`/oauth/*`, `/.well-known/*`) directly inside the backend so Gemini web (`gemini.google.com`) can connect through your HTTPS reverse proxy or Cloudflare Tunnel.
+
+### Backend Environment Variables (`backend/.env`)
+
+```env
+APP_BASE_URL=https://calendar.example.com
+MCP_ENABLED=true
+MCP_OAUTH_CLIENT_ID=taskcalendar-gemini
+MCP_OAUTH_CLIENT_SECRET=replace-with-a-long-random-secret
+MCP_OAUTH_ENABLE_DCR=false
+MCP_OAUTH_ALLOWED_REDIRECT_HOSTS=oauth-redirect.googleusercontent.com,vertexaisearch.cloud.google.com,gemini.google.com,localhost,127.0.0.1
+```
+
+- `MCP_OAUTH_ENABLE_DCR=false` (default) uses only the static client credentials above. Enable it (`true`) only if a client requires RFC 7591 Dynamic Client Registration.
+- On the OAuth login/consent screen, `tasks:read` and `tasks:write` are checked by default, while `tasks:delete` is unchecked by default and opt-in.
+- OAuth access tokens (`tco_...`) are accepted only on `/mcp`, never on `/api/api-tokens`, `/admin/*`, `/backup/*`, or `/auth/*`.
+- `/mcp` also accepts `tc_...` API tokens as `Authorization: Bearer` headers for direct testing or HTTP-capable MCP clients.
+
+### Cloudflare Tunnel / WAF Checklist
+
+Ensure Cloudflare Access (login wall), Bot Fight Mode, or WAF challenge rules do **not** block these paths from Google's servers:
+
+- `/.well-known/oauth-protected-resource`
+- `/.well-known/oauth-protected-resource/mcp`
+- `/.well-known/oauth-authorization-server`
+- `/oauth/token`
+- `/oauth/register` (only if `MCP_OAUTH_ENABLE_DCR=true`)
+- `/mcp`
+
+### Gemini Connector Fields (`gemini.google.com`)
+
+Open **Connected Apps -> Connect to MCP server** (連接器 -> 連線至 MCP 伺服器):
+
+- **MCP server URL (MCP 伺服器網址)**: `https://calendar.example.com/mcp`
+- **Other settings -> Client ID (用戶端 ID)**: `<MCP_OAUTH_CLIENT_ID>`
+- **Other settings -> Client secret (用戶端密鑰)**: `<MCP_OAUTH_CLIENT_SECRET>`
+
+Click **Continue (繼續)**, sign in with your TaskCalendar username/password on the consent screen, review the requested scopes, and approve.
+
+### Quick Verification
+
+```sh
+curl -i "https://calendar.example.com/.well-known/oauth-protected-resource"
+curl -i "https://calendar.example.com/.well-known/oauth-authorization-server"
+curl -i -X POST "https://calendar.example.com/mcp"
+```
+
+`POST /mcp` without a token should return `401` with a `WWW-Authenticate` header containing `resource_metadata="https://calendar.example.com/.well-known/oauth-protected-resource"`.

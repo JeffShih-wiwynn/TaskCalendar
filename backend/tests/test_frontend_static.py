@@ -61,7 +61,15 @@ def test_frontend_static_does_not_shadow_reserved_or_health_routes(tmp_path: Pat
         assert health.status_code == 200
         assert health.json()["status"] == "ok"
 
-        for missing in ("/api/nope", "/auth/nope", "/admin/nope", "/backup/nope"):
+        for missing in (
+            "/api/nope",
+            "/auth/nope",
+            "/admin/nope",
+            "/backup/nope",
+            "/mcp/nope",
+            "/oauth/nope",
+            "/.well-known/nope",
+        ):
             res = client.get(missing)
             assert res.status_code == 404
 

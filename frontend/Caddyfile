@@ -21,6 +21,22 @@
     reverse_proxy backend:8000
   }
 
+  handle /mcp {
+    reverse_proxy backend:8000
+  }
+
+  handle /mcp/* {
+    reverse_proxy backend:8000
+  }
+
+  handle /oauth/* {
+    reverse_proxy backend:8000
+  }
+
+  handle /.well-known/* {
+    reverse_proxy backend:8000
+  }
+
   handle /assets/* {
     root * /srv
     header Cache-Control "public, max-age=31536000, immutable"
