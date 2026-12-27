@@ -9,17 +9,15 @@ development and image builds.
 
 ## Services
 
-- `postgres`: PostgreSQL 16 with a persistent volume.
-- `backend`: FastAPI API. The container entrypoint waits for PostgreSQL, runs `alembic upgrade head`, and then starts Uvicorn. The backend process also runs the in-process Discord notification worker.
-- `worker`: Google Calendar sync worker. It uses the backend image, runs the same entrypoint migration step, and then starts `python -m app.google_calendar.worker`.
-- `web`: Caddy serving the built frontend and reverse proxying API routes to the backend.
+- `postgres`: PostgreSQL 16 with a persistent volume (`calendar-postgres`).
+- `app`: Unified container (`calendar-app`) built from the root [Dockerfile](../Dockerfile). It serves the built frontend static files (`FRONTEND_DIST_DIR=/app/frontend/dist`), runs the FastAPI API, starts the in-process Discord notification worker thread, and starts the in-process Google Calendar sync worker thread (`ENABLE_GOOGLE_SYNC_WORKER=true`). Its container entrypoint waits for PostgreSQL, runs `alembic upgrade head`, and then starts Uvicorn.
 
-Only `web` is exposed on the host. `backend`, `worker`, and `postgres` stay private on the Compose network.
+Only `app` is exposed on the host (default port `8088` -> `8000`). `postgres` stays private on the container network.
 
-The production Quadlet deployment uses containers `calendar-postgres`,
-`calendar-backend`, `calendar-worker`, and `calendar-web`, plus the
-`calendar_default` network and `calendar_postgres_data` volume.
+The production Quadlet deployment uses containers `calendar-postgres` and `calendar-app` (managed by `calendar-postgres.service` and `calendar-app.service`), plus the `calendar_default` network and `calendar_postgres_data` volume.
 Local development uses Compose project `calendar-dev`, container `calendar-dev-postgres`, and volume `calendar-dev_postgres_data`.
+
+Legacy split Dockerfiles (`frontend/Dockerfile`, `backend/Dockerfile`) and `python -m app.google_calendar.worker` remain available in the repo if you run a separate Caddy/backend/worker split deployment.
 
 ## Environment
 
@@ -62,8 +60,7 @@ bash ./scripts/docker-deploy.sh
 ```
 
 The deployment script reloads the user systemd manager and restarts the
-Quadlet-owned `calendar-backend.service`, `calendar-web.service`, and `calendar-worker.service`; their
-dependencies start automatically.
+Quadlet-owned `calendar-app.service`; its dependencies start automatically.
 
 Manual Compose command for a separate development or disposable environment:
 
@@ -71,13 +68,13 @@ Manual Compose command for a separate development or disposable environment:
 docker compose -p calendar up -d --build
 ```
 
-The web container maps host port `8088` to container port `80` by default, so the app is available at `http://<server-host>:8088` unless you place it behind a reverse proxy.
+The `app` container maps host port `8088` to container port `8000` by default, so the app is available at `http://<server-host>:8088` unless you place it behind a reverse proxy or tunnel.
 
 ## Route Layout
 
-The frontend build forces an empty `VITE_API_BASE_URL`, so the browser talks to the same origin that Caddy serves.
+The frontend build forces an empty `VITE_API_BASE_URL`, so the browser talks to the same origin that FastAPI serves.
 
-Caddy reverse proxies these paths to the backend:
+FastAPI reserves these backend paths before falling back to the React app shell:
 
 - `/api/*`
 - `/auth/*`
@@ -85,13 +82,12 @@ Caddy reverse proxies these paths to the backend:
 - `/backup/*`
 - `/health`
 
-All other paths serve the React app shell. The PWA service worker denylist matches the same route families.
+All other paths serve the React app shell (`frontend/dist/index.html`). The PWA service worker denylist (and the legacy `frontend/Caddyfile` for split deployments) matches the same route families.
 
 ## Health Checks
 
 - PostgreSQL uses `pg_isready`.
-- The backend checks `GET /health`.
-- The web container checks the proxied `GET /health`.
+- `calendar-app` checks `GET /health` against `http://127.0.0.1:8000/health`.
 
 ## Deployment Workflow
 
@@ -104,7 +100,7 @@ bash ./scripts/docker-build.sh
 bash ./scripts/docker-deploy.sh
 ```
 
-The backend and worker containers run `alembic upgrade head` automatically from `backend/docker-entrypoint.sh`.
+The `calendar-app` container runs `alembic upgrade head` automatically from `backend/docker-entrypoint.sh`.
 If the database schema has already been migrated, the entrypoint still verifies PostgreSQL readiness and then starts the selected command.
 
 ## Backup And Restore
@@ -138,13 +134,10 @@ cat <backup-file> | podman exec -i calendar-postgres psql -U calendar -d calenda
 ## Useful Checks
 
 ```sh
-systemctl --user status calendar-postgres.service calendar-backend.service calendar-worker.service calendar-web.service
+systemctl --user status calendar-postgres.service calendar-app.service
 podman ps --filter name=calendar-
-podman logs -f calendar-backend
-podman logs -f calendar-worker
-podman logs -f calendar-web
-podman exec calendar-backend curl -fsS http://127.0.0.1:8000/health
-podman exec calendar-web curl -fsS http://127.0.0.1/health
+podman logs -f calendar-app
+podman exec calendar-app curl -fsS http://127.0.0.1:8000/health
 ```
 
-Use `backend` logs for API requests, per-task Discord reminders, and daily todo digest processing. Use `worker` logs for Google Calendar mirror jobs only.
+Use `calendar-app` logs for API requests, per-task Discord reminders, daily todo digest processing, and Google Calendar mirror jobs.
