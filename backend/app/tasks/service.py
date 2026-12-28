@@ -21,7 +21,12 @@ from app.tasks.recurrence import build_recurrence_payloads
 from app.tasks.recurrence import ensure_aware_datetime
 from app.tasks.recurrence import validate_recurrence_until_not_before_start
 from app.tasks.notifications import get_notification_start
-from app.tasks.schemas import ScheduledTaskCreate, ScheduledTaskUpdate
+from app.tasks.schemas import (
+    MIN_TIMED_TASK_DURATION,
+    MIN_TIMED_TASK_DURATION_MINUTES,
+    ScheduledTaskCreate,
+    ScheduledTaskUpdate,
+)
 
 DEFAULT_USER_ID = uuid.UUID("00000000-0000-0000-0000-000000000001")
 DEFAULT_USERNAME = "default"
@@ -141,6 +146,7 @@ def create_task(
     if task_data.get("scheduled_start") is None:
         task_data["all_day"] = False
     normalize_all_day_schedule(task_data)
+    normalize_and_validate_timed_schedule(task_data)
     if task_data.get("notification_offset_minutes") is None:
         task_data["notification_offset_minutes"] = 0
     if task_data.get("notification_enabled") and task_data.get("notification_channel") is None:
@@ -390,6 +396,8 @@ def rebuild_task_series(
     )
     task_data = serialize_task_for_rebuild(anchor_task)
     task_data.update(updates)
+    normalize_all_day_schedule(task_data)
+    normalize_and_validate_timed_schedule(task_data)
 
     payloads = build_recurrence_payloads(task_data)
     series_id = source_task.recurrence_series_id
@@ -416,6 +424,8 @@ def rebuild_task_series(
 def convert_task_to_series(task_db: Session, task: ScheduledTask, updates: dict) -> None:
     task_data = serialize_task_for_rebuild(task)
     task_data.update(updates)
+    normalize_all_day_schedule(task_data)
+    normalize_and_validate_timed_schedule(task_data)
     payloads = build_recurrence_payloads(task_data)
 
     apply_rebuilt_payload(task, payloads[0])
@@ -502,11 +512,13 @@ def apply_task_updates(task: ScheduledTask, updates: dict) -> None:
         "scheduled_start": task.scheduled_start,
         "scheduled_end": task.scheduled_end,
         "all_day": task.all_day,
+        "timezone": task.timezone,
         "notification_enabled": task.notification_enabled,
         "notification_offset_minutes": task.notification_offset_minutes,
     }
     validation_values.update(updates)
     normalize_all_day_schedule(validation_values)
+    normalize_and_validate_timed_schedule(validation_values)
     validate_notification_settings(validation_values)
 
     normalize_all_day_schedule(updates)
@@ -516,6 +528,8 @@ def apply_task_updates(task: ScheduledTask, updates: dict) -> None:
 
     if task.scheduled_start is None:
         task.all_day = False
+    elif not task.all_day and task.scheduled_end is None:
+        task.scheduled_end = validation_values["scheduled_end"]
 
     if task.scheduled_start is not None or task.scheduled_end is not None:
         task.unscheduled_order = None
@@ -607,6 +621,40 @@ def normalize_all_day_schedule(values: dict) -> None:
         tzinfo=None,
     )
     values["scheduled_end"] = None
+
+
+def normalize_and_validate_timed_schedule(values: dict) -> None:
+    scheduled_start = values.get("scheduled_start")
+    scheduled_end = values.get("scheduled_end")
+    all_day = bool(values.get("all_day"))
+
+    if scheduled_start is None:
+        if scheduled_end is not None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="scheduled_end requires scheduled_start",
+            )
+        return
+
+    if all_day:
+        return
+
+    if scheduled_end is None:
+        values["scheduled_end"] = scheduled_start + MIN_TIMED_TASK_DURATION
+        return
+
+    start_cmp = ensure_aware_datetime(scheduled_start)
+    end_cmp = ensure_aware_datetime(scheduled_end)
+    if end_cmp <= start_cmp:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="scheduled_end must be after scheduled_start",
+        )
+    if end_cmp - start_cmp < MIN_TIMED_TASK_DURATION:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Timed tasks must be at least {MIN_TIMED_TASK_DURATION_MINUTES} minutes long",
+        )
 
 
 def detach_task_from_series_if_needed(task: ScheduledTask, updates: dict) -> None:

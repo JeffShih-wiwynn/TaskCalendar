@@ -236,3 +236,56 @@ def test_mcp_tools_scope_enforcement_and_user_isolation(mcp_env) -> None:
     )
     assert ok_del.json()["result"]["isError"] is False
     assert ok_del.json()["result"]["structuredContent"]["ok"] is True
+
+
+def test_mcp_create_task_schedule_invariants(mcp_env) -> None:
+    client = mcp_env["client"]
+    alice_rw = mcp_env["alice_oauth_rw"]
+
+    auto_end_res = _rpc(
+        client,
+        alice_rw,
+        "tools/call",
+        {
+            "name": "create_task",
+            "arguments": {
+                "title": "Register",
+                "scheduled_start": "2027-01-03T00:00:00+08:00",
+            },
+        },
+    ).json()["result"]
+    assert auto_end_res["isError"] is False
+    created = auto_end_res["structuredContent"]
+    from datetime import datetime
+    start_dt = datetime.fromisoformat(created["scheduled_start"])
+    end_dt = datetime.fromisoformat(created["scheduled_end"])
+    assert (end_dt - start_dt).total_seconds() == 300
+
+    short_res = _rpc(
+        client,
+        alice_rw,
+        "tools/call",
+        {
+            "name": "create_task",
+            "arguments": {
+                "title": "Too short",
+                "scheduled_start": "2027-01-03T01:00:00+08:00",
+                "scheduled_end": "2027-01-03T01:03:00+08:00",
+            },
+        },
+    ).json()["result"]
+    assert short_res["isError"] is True
+
+    end_only_res = _rpc(
+        client,
+        alice_rw,
+        "tools/call",
+        {
+            "name": "create_task",
+            "arguments": {
+                "title": "End only",
+                "scheduled_end": "2027-01-03T01:10:00+08:00",
+            },
+        },
+    ).json()["result"]
+    assert end_only_res["isError"] is True

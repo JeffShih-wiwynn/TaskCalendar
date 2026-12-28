@@ -123,6 +123,53 @@ def test_import_backup_route_imports_backup_for_authenticated_user(
     assert [task.title for task in source_tasks] == ["Source task"]
 
 
+def test_backup_task_import_validates_timed_schedule_invariants() -> None:
+    import uuid
+
+    import pytest
+    from pydantic import ValidationError
+    from app.backup.schemas import BackupTaskImport
+
+    base_payload = {
+        "id": str(uuid.uuid4()),
+        "user_id": str(uuid.uuid4()),
+        "list_id": None,
+        "title": "Backup task",
+        "notes": None,
+        "completed": False,
+        "scheduled_start": None,
+        "scheduled_end": None,
+        "all_day": False,
+        "due_at": None,
+        "timezone": "Asia/Taipei",
+        "priority": None,
+        "unscheduled_order": None,
+        "recurrence_rule": None,
+        "recurrence_series_id": None,
+        "notification_enabled": False,
+        "notification_offset_minutes": 0,
+        "notification_channel": None,
+        "notification_sent_at": None,
+        "created_at": "2026-05-15T00:00:00+00:00",
+        "updated_at": "2026-05-15T00:00:00+00:00",
+        "completed_at": None,
+    }
+
+    with pytest.raises(ValidationError, match="scheduled_end requires scheduled_start"):
+        BackupTaskImport.model_validate(
+            {**base_payload, "scheduled_end": "2026-05-15T09:10:00+08:00"}
+        )
+
+    with pytest.raises(ValidationError, match="at least 5 minutes"):
+        BackupTaskImport.model_validate(
+            {
+                **base_payload,
+                "scheduled_start": "2026-05-15T09:00:00+08:00",
+                "scheduled_end": "2026-05-15T09:04:00+08:00",
+            }
+        )
+
+
 def test_import_backup_route_rejects_invalid_json_and_rolls_back(
     db_session: Session,
 ) -> None:

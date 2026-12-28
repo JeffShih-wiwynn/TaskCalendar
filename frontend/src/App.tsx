@@ -225,6 +225,7 @@ const defaultWorkingHours: WorkingHoursSettings = {
     start: "08:00",
     end: "22:00",
 };
+const minTimedTaskDurationMinutes = 5;
 const workingHourOptions = Array.from({ length: 24 }, (_, index) =>
     `${String(index).padStart(2, "0")}:00`,
 );
@@ -3697,13 +3698,13 @@ export function App() {
             return;
         }
 
-        if (
-            !isValidTimeRange(
-                formState.scheduled_start,
-                formState.scheduled_end,
-            )
-        ) {
-            setFormError("End time must be after start time");
+        const timeRangeError = getTimeRangeValidationError(
+            formState.scheduled_start,
+            formState.scheduled_end,
+            isDateOnlyTask,
+        );
+        if (timeRangeError) {
+            setFormError(timeRangeError);
             return;
         }
 
@@ -3852,13 +3853,13 @@ export function App() {
             return;
         }
 
-        if (
-            !isValidTimeRange(
-                editState.scheduled_start,
-                editState.scheduled_end,
-            )
-        ) {
-            setFormError("End time must be after start time");
+        const timeRangeError = getTimeRangeValidationError(
+            editState.scheduled_start,
+            editState.scheduled_end,
+            isDateOnlyTask,
+        );
+        if (timeRangeError) {
+            setFormError(timeRangeError);
             return;
         }
 
@@ -8028,8 +8029,10 @@ export function App() {
                                 : undefined
                         }
                         eventMinHeight={
-                            calendarView === "timeGridWeek" && isMobileLayout
-                                ? 18
+                            isTimeGridView
+                                ? isMobileLayout
+                                    ? 20
+                                    : 24
                                 : undefined
                         }
                         select={handleDateSelect}
@@ -10176,12 +10179,26 @@ function zonedDateTimeToIso(value: string, timezone: string): string {
     return new Date(utcMs).toISOString();
 }
 
-function isValidTimeRange(start: string, end: string): boolean {
-    return (
-        !isCompleteDateTimeValue(start) ||
-        !isCompleteDateTimeValue(end) ||
-        new Date(end) > new Date(start)
-    );
+function getTimeRangeValidationError(
+    start: string,
+    end: string,
+    isDateOnlyTask: boolean,
+): string | null {
+    if (!isDateOnlyTask && !start && end) {
+        return "Start time is required when an end time is set";
+    }
+    if (!isCompleteDateTimeValue(start) || !isCompleteDateTimeValue(end)) {
+        return null;
+    }
+
+    const durationMs = new Date(end).getTime() - new Date(start).getTime();
+    if (durationMs <= 0) {
+        return "End time must be after start time";
+    }
+    if (!isDateOnlyTask && durationMs < minTimedTaskDurationMinutes * 60_000) {
+        return `Timed tasks must be at least ${minTimedTaskDurationMinutes} minutes long`;
+    }
+    return null;
 }
 
 function getTimezoneDateKey(value: Date, timezone: string): string {

@@ -3316,5 +3316,5 @@ def test_start_only_google_event_has_concrete_fallback_end(db_session: Session) 
     task.all_day = False
     payload = service.build_event_payload(task, timezone=ZoneInfo("Asia/Taipei"))
     assert payload["start"]["dateTime"] == "2026-11-28T19:00:00+08:00"
-    assert payload["end"]["dateTime"] == "2026-11-28T19:30:00+08:00"
+    assert payload["end"]["dateTime"] == "2026-11-28T19:05:00+08:00"
     assert "endTimeUnspecified" not in payload

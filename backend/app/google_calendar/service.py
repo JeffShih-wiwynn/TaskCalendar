@@ -1711,7 +1711,7 @@ def build_event_payload(task: ScheduledTask, *, timezone: ZoneInfo) -> dict:
     local_end = (
         ensure_aware_datetime(task.scheduled_end).astimezone(timezone)
         if task.scheduled_end is not None
-        else local_start + timedelta(minutes=30)
+        else local_start + timedelta(minutes=5)
     )
     payload["start"] = {
         "dateTime": local_start.isoformat(),

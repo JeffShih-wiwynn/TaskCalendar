@@ -137,6 +137,156 @@ def test_reject_invalid_time_range(user_id: uuid.UUID) -> None:
         )
 
 
+def test_create_task_rejects_end_without_start(user_id: uuid.UUID) -> None:
+    with pytest.raises(ValidationError, match="scheduled_end requires scheduled_start"):
+        ScheduledTaskCreate(
+            user_id=user_id,
+            title="End without start",
+            scheduled_end=parse_dt("2026-05-07T09:00:00+08:00"),
+        )
+
+
+def test_create_timed_task_rejects_duration_under_five_minutes(
+    user_id: uuid.UUID,
+) -> None:
+    with pytest.raises(ValidationError, match="at least 5 minutes"):
+        ScheduledTaskCreate(
+            user_id=user_id,
+            title="Too short",
+            scheduled_start=parse_dt("2026-05-07T09:00:00+08:00"),
+            scheduled_end=parse_dt("2026-05-07T09:04:00+08:00"),
+        )
+
+
+def test_create_timed_task_without_end_defaults_to_five_minutes(
+    db_session: Session,
+    user_id: uuid.UUID,
+) -> None:
+    task = create_task(
+        db_session,
+        user_id,
+        title="Register appointment",
+        scheduled_start=parse_dt("2027-01-03T00:00:00+08:00"),
+        scheduled_end=None,
+        all_day=False,
+    )
+
+    assert task.scheduled_start == parse_dt("2027-01-03T00:00:00")
+    assert task.scheduled_end == parse_dt("2027-01-03T00:05:00")
+    assert (task.scheduled_end - task.scheduled_start).total_seconds() == 300
+    assert task.all_day is False
+
+    in_range = service.list_tasks(
+        db_session,
+        user_id=user_id,
+        range_start=parse_dt("2027-01-03T00:00:00"),
+        range_end=parse_dt("2027-01-04T00:00:00"),
+    )
+    assert [item.id for item in in_range] == [task.id]
+
+
+def test_create_timed_task_accepts_five_minute_duration(
+    db_session: Session,
+    user_id: uuid.UUID,
+) -> None:
+    task = create_task(
+        db_session,
+        user_id,
+        title="Five minute task",
+        scheduled_start=parse_dt("2027-01-03T00:00:00+08:00"),
+        scheduled_end=parse_dt("2027-01-03T00:05:00+08:00"),
+        all_day=False,
+    )
+
+    assert task.scheduled_end is not None
+    assert (task.scheduled_end - task.scheduled_start).total_seconds() == 300
+
+
+def test_update_task_timed_schedule_invariants(
+    db_session: Session,
+    user_id: uuid.UUID,
+) -> None:
+    unscheduled = create_task(db_session, user_id, title="Inbox")
+    with pytest.raises(HTTPException, match="scheduled_end requires scheduled_start"):
+        service.update_task(
+            db_session,
+            unscheduled.id,
+            ScheduledTaskUpdate(scheduled_end=parse_dt("2027-01-03T00:10:00+00:00")),
+            user_id=user_id,
+        )
+
+    timed = create_task(
+        db_session,
+        user_id,
+        title="Timed",
+        scheduled_start=parse_dt("2027-01-03T00:00:00+00:00"),
+        scheduled_end=parse_dt("2027-01-03T01:00:00+00:00"),
+    )
+    with pytest.raises(HTTPException, match="scheduled_end requires scheduled_start"):
+        service.update_task(
+            db_session,
+            timed.id,
+            ScheduledTaskUpdate(scheduled_start=None),
+            user_id=user_id,
+        )
+    with pytest.raises(HTTPException, match="at least 5 minutes"):
+        service.update_task(
+            db_session,
+            timed.id,
+            ScheduledTaskUpdate(scheduled_end=parse_dt("2027-01-03T00:03:00+00:00")),
+            user_id=user_id,
+        )
+
+    shortened = service.update_task(
+        db_session,
+        timed.id,
+        ScheduledTaskUpdate(scheduled_end=None),
+        user_id=user_id,
+    )
+    assert shortened.scheduled_end is not None
+    assert (shortened.scheduled_end - shortened.scheduled_start).total_seconds() == 300
+
+    all_day = create_task(
+        db_session,
+        user_id,
+        title="All day",
+        scheduled_start=parse_dt("2027-01-04T00:00:00+00:00"),
+        all_day=True,
+    )
+    converted = service.update_task(
+        db_session,
+        all_day.id,
+        ScheduledTaskUpdate(all_day=False),
+        user_id=user_id,
+    )
+    assert converted.all_day is False
+    assert converted.scheduled_end is not None
+    assert (converted.scheduled_end - converted.scheduled_start).total_seconds() == 300
+
+
+def test_create_recurring_timed_task_without_end_defaults_series_to_five_minutes(
+    db_session: Session,
+    user_id: uuid.UUID,
+) -> None:
+    task = create_task(
+        db_session,
+        user_id,
+        title="Daily ping",
+        scheduled_start=parse_dt("2027-01-03T09:00:00+00:00"),
+        recurrence_rule="FREQ=DAILY;UNTIL=2027-01-05T09:00:00+00:00",
+    )
+
+    series = service.list_tasks_in_series(
+        db_session,
+        task.recurrence_series_id,
+        user_id=user_id,
+    )
+    assert len(series) == 3
+    for item in series:
+        assert item.scheduled_end is not None
+        assert (item.scheduled_end - item.scheduled_start).total_seconds() == 300
+
+
 def test_create_recurring_task_rejects_until_before_start(
     db_session: Session, user_id: uuid.UUID
 ) -> None:
@@ -1016,7 +1166,10 @@ def test_completed_rescheduled_notified_task_does_not_notify_again(
     updated = service.update_task(
         db_session,
         task.id,
-        ScheduledTaskUpdate(scheduled_start=parse_dt("2099-05-08T10:00:00+00:00")),
+        ScheduledTaskUpdate(
+            scheduled_start=parse_dt("2099-05-08T10:00:00+00:00"),
+            scheduled_end=parse_dt("2099-05-08T10:05:00+00:00"),
+        ),
     )
 
     assert updated.notification_sent_at == sent_at.replace(tzinfo=None)
@@ -1056,7 +1209,10 @@ def test_rescheduled_notified_recurring_occurrence_can_notify_again(
     updated = service.update_task(
         db_session,
         occurrence.id,
-        ScheduledTaskUpdate(scheduled_start=parse_dt("2099-05-09T12:00:00+00:00")),
+        ScheduledTaskUpdate(
+            scheduled_start=parse_dt("2099-05-09T12:00:00+00:00"),
+            scheduled_end=parse_dt("2099-05-09T12:05:00+00:00"),
+        ),
         update_scope="single",
     )
 
@@ -1519,7 +1675,7 @@ def test_send_due_notifications_uses_custom_message_template(
 
     assert sent_messages == [
         "Task Notify me\n"
-        "When 2026-05-08 18:00\n"
+        "When 2026-05-08 18:00 - 2026-05-08 18:05\n"
         "Link https://calendar.example\n"
         "Notes Bring agenda"
     ]
@@ -1560,7 +1716,7 @@ def test_send_due_notifications_uses_configured_timezone_for_naive_datetimes(
     )
 
     assert sent_count == 1
-    assert sent_messages == ["Task due: Naive notify\nWhen: 2026-05-08 10:00"]
+    assert sent_messages == ["Task due: Naive notify\nWhen: 2026-05-08 10:00 - 2026-05-08 10:05"]
     assert service.get_task_or_404(db_session, task.id).notification_sent_at is not None
 
 

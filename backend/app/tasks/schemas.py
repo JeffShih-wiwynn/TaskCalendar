@@ -1,9 +1,12 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_validator
 
-from app.core.timezone import get_app_timezone_name, to_app_timezone
+from app.core.timezone import ensure_aware_datetime, get_app_timezone_name, to_app_timezone
+
+MIN_TIMED_TASK_DURATION_MINUTES = 5
+MIN_TIMED_TASK_DURATION = timedelta(minutes=MIN_TIMED_TASK_DURATION_MINUTES)
 
 
 class ScheduledTaskBase(BaseModel):
@@ -25,12 +28,15 @@ class ScheduledTaskBase(BaseModel):
 
     @model_validator(mode="after")
     def validate_scheduled_range(self) -> "ScheduledTaskBase":
-        if (
-            self.scheduled_start is not None
-            and self.scheduled_end is not None
-            and self.scheduled_end <= self.scheduled_start
-        ):
-            raise ValueError("scheduled_end must be after scheduled_start")
+        if self.scheduled_start is not None and self.scheduled_end is not None:
+            start = ensure_aware_datetime(self.scheduled_start)
+            end = ensure_aware_datetime(self.scheduled_end)
+            if end <= start:
+                raise ValueError("scheduled_end must be after scheduled_start")
+            if self.all_day is not True and end - start < MIN_TIMED_TASK_DURATION:
+                raise ValueError(
+                    f"Timed tasks must be at least {MIN_TIMED_TASK_DURATION_MINUTES} minutes long"
+                )
         return self
 
     @model_validator(mode="after")
@@ -46,6 +52,12 @@ class ScheduledTaskCreate(ScheduledTaskBase):
     user_id: uuid.UUID | None = None
     title: str = Field(min_length=1, max_length=500)
     timezone: str = Field(default_factory=get_app_timezone_name, min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def validate_scheduled_end_requires_start(self) -> "ScheduledTaskCreate":
+        if self.scheduled_end is not None and self.scheduled_start is None:
+            raise ValueError("scheduled_end requires scheduled_start")
+        return self
 
     @model_validator(mode="after")
     def validate_recurring_task_requires_start(self) -> "ScheduledTaskCreate":

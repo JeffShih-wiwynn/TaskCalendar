@@ -6,6 +6,9 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.core.timezone import ensure_aware_datetime
+from app.tasks.schemas import MIN_TIMED_TASK_DURATION, MIN_TIMED_TASK_DURATION_MINUTES
+
 
 class BackupExportResponse(BaseModel):
     schema_version: int
@@ -55,12 +58,17 @@ class BackupTaskImport(BaseModel):
 
     @model_validator(mode="after")
     def validate_scheduled_range(self) -> "BackupTaskImport":
-        if (
-            self.scheduled_start is not None
-            and self.scheduled_end is not None
-            and self.scheduled_end <= self.scheduled_start
-        ):
-            raise ValueError("scheduled_end must be after scheduled_start")
+        if self.scheduled_end is not None and self.scheduled_start is None:
+            raise ValueError("scheduled_end requires scheduled_start")
+        if self.scheduled_start is not None and self.scheduled_end is not None:
+            start = ensure_aware_datetime(self.scheduled_start)
+            end = ensure_aware_datetime(self.scheduled_end)
+            if end <= start:
+                raise ValueError("scheduled_end must be after scheduled_start")
+            if not self.all_day and end - start < MIN_TIMED_TASK_DURATION:
+                raise ValueError(
+                    f"Timed tasks must be at least {MIN_TIMED_TASK_DURATION_MINUTES} minutes long"
+                )
         return self
 
 

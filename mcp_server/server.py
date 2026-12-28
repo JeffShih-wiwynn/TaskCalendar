@@ -95,7 +95,7 @@ def create_task(
     notification_enabled: bool | None = None,
     notification_offset_minutes: int | None = None,
 ) -> dict[str, Any]:
-    """Create a new scheduled or unscheduled task in TaskCalendar."""
+    """Create a new scheduled or unscheduled task in TaskCalendar. For non-all-day tasks, omitted scheduled_end defaults to scheduled_start + 5 minutes; minimum duration is 5 minutes."""
     client = _get_client()
     try:
         return client.create_task(
@@ -133,7 +133,7 @@ def update_task(
     notification_offset_minutes: int | None = None,
     update_scope: Literal["single", "series"] = "single",
 ) -> dict[str, Any]:
-    """Update an existing task's title, schedule, notes, list, or notification settings."""
+    """Update an existing task's title, schedule, notes, list, or notification settings. Non-all-day tasks require at least 5 minutes duration and scheduled_end requires scheduled_start."""
     client = _get_client()
     try:
         return client.update_task(

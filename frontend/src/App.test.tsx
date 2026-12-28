@@ -5175,6 +5175,66 @@ describe("App", () => {
         ).toBeInTheDocument();
     });
 
+    it("blocks creating a timed task shorter than five minutes", async () => {
+        render(<App />);
+
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Open create task" }),
+        );
+        fireEvent.change(screen.getByLabelText("Title"), {
+            target: { value: "Too short task" },
+        });
+        fireEvent.change(screen.getByLabelText("Start date"), {
+            target: { value: "2026-05-08" },
+        });
+        fireEvent.change(screen.getByLabelText("Start time"), {
+            target: { value: "09:00" },
+        });
+        fireEvent.change(screen.getByLabelText("End date"), {
+            target: { value: "2026-05-08" },
+        });
+        fireEvent.change(screen.getByLabelText("End time"), {
+            target: { value: "09:04" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
+
+        expect(
+            await screen.findByText("Timed tasks must be at least 5 minutes long"),
+        ).toBeInTheDocument();
+        expect(mocks.createTask).not.toHaveBeenCalled();
+    });
+
+    it("blocks creating a task with an end time but no start time", async () => {
+        render(<App />);
+
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Open create task" }),
+        );
+        fireEvent.change(screen.getByLabelText("Title"), {
+            target: { value: "End only task" },
+        });
+        fireEvent.change(screen.getByLabelText("Start date"), {
+            target: { value: "" },
+        });
+        fireEvent.change(screen.getByLabelText("Start time"), {
+            target: { value: "" },
+        });
+        fireEvent.change(screen.getByLabelText("End date"), {
+            target: { value: "2026-05-08" },
+        });
+        fireEvent.change(screen.getByLabelText("End time"), {
+            target: { value: "09:10" },
+        });
+        fireEvent.click(screen.getByRole("button", { name: "Create" }));
+
+        expect(
+            await screen.findByText(
+                "Start time is required when an end time is set",
+            ),
+        ).toBeInTheDocument();
+        expect(mocks.createTask).not.toHaveBeenCalled();
+    });
+
     it("closes the edit panel after saving a task", async () => {
         const now = new Date();
         const todayAtTen = new Date(

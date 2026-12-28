@@ -272,7 +272,10 @@ MCP_TOOLS: tuple[McpToolDefinition, ...] = (
             "properties": {
                 "title": {"type": "string", "minLength": 1, "maxLength": 500},
                 "scheduled_start": {"type": "string"},
-                "scheduled_end": {"type": "string"},
+                "scheduled_end": {
+                    "type": "string",
+                    "description": "Optional ISO datetime end. Requires scheduled_start; for non-all-day tasks, omitted scheduled_end defaults to scheduled_start + 5 minutes and minimum duration is 5 minutes.",
+                },
                 "all_day": {"type": "boolean"},
                 "due_at": {"type": "string"},
                 "notes": {"type": "string"},
@@ -298,7 +301,10 @@ MCP_TOOLS: tuple[McpToolDefinition, ...] = (
                 "task_id": {"type": "string"},
                 "title": {"type": "string", "minLength": 1, "maxLength": 500},
                 "scheduled_start": {"type": "string"},
-                "scheduled_end": {"type": "string"},
+                "scheduled_end": {
+                    "type": "string",
+                    "description": "Optional ISO datetime end. Requires scheduled_start; for non-all-day tasks, omitted scheduled_end defaults to scheduled_start + 5 minutes and minimum duration is 5 minutes.",
+                },
                 "all_day": {"type": "boolean"},
                 "due_at": {"type": "string"},
                 "notes": {"type": "string"},
